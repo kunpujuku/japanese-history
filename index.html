@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>薫風塾 日本史論述問題ジェネレーター</title>
+  <style>
+    body {
+      font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", sans-serif;
+      margin: 20px;
+      background: #fdfdfd;
+      color: #333;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 20px;
+      padding: 10px;
+      border-bottom: 3px solid #006400;
+    }
+    header h1 {
+      font-size: 2em;
+      margin: 0;
+      color: #006400;
+    }
+    .logo {
+      font-weight: bold;
+      font-size: 2.2em;
+      color: #228B22;
+    }
+    .controls {
+      margin: 15px 0;
+    }
+    label {
+      margin-right: 10px;
+    }
+    select, button, input {
+      margin: 5px;
+      padding: 5px 10px;
+    }
+    #question {
+      margin: 20px 0;
+      padding: 15px;
+      border: 1px solid #ccc;
+      background: #fafafa;
+      min-height: 100px;
+    }
+    .actions {
+      margin-top: 15px;
+    }
+    @media print {
+      header { border: none; }
+      button, input, select { display: none; }
+      body { color: black; background: white; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">薫風塾</div>
+    <h1>東大レベル 日本史論述問題ジェネレーター</h1>
+  </header>
+
+  <div class="controls">
+    <label for="era">時代:</label>
+    <select id="era">
+      <option value="古代">古代</option>
+      <option value="中世">中世</option>
+      <option value="近世">近世</option>
+      <option value="近代">近代</option>
+      <option value="現代">現代</option>
+    </select>
+
+    <label for="topic">トピック:</label>
+    <select id="topic">
+      <option value="政治">政治</option>
+      <option value="経済">経済</option>
+      <option value="社会">社会</option>
+      <option value="文化">文化</option>
+      <option value="外交">外交</option>
+    </select>
+
+    <label for="length">文字数:</label>
+    <select id="length">
+      <option value="ランダム">ランダム</option>
+      <option value="100">100字</option>
+      <option value="200">200字</option>
+      <option value="400">400字</option>
+      <option value="600">600字</option>
+    </select>
+  </div>
+
+  <div class="actions">
+    <button onclick="generateQuestion()">問題を生成</button>
+    <button onclick="generateSet()">模試用セット作成</button>
+    <button onclick="downloadPDF()">PDFダウンロード</button>
+    <button onclick="downloadCSV()">CSVダウンロード</button>
+    <input type="file" id="fileInput" accept=".json,.csv" onchange="loadQuestions(event)">
+  </div>
+
+  <div id="question">ここに問題が表示されます</div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    // デフォルトの問題バンク
+    let questions = [
+      {era:"近代", topic:"外交", text:"日清戦争と日露戦争の意義を比較しつつ、日本の国際的地位の変化について論じなさい。"},
+      {era:"中世", topic:"政治", text:"鎌倉幕府の御成敗式目の意義について、武家社会の成立と関連づけて説明しなさい。"},
+      {era:"近世", topic:"経済", text:"江戸時代の五街道の整備が経済や文化に与えた影響について述べなさい。"},
+      {era:"現代", topic:"社会", text:"高度経済成長期の日本社会の変化について、都市化の観点から論じなさい。"},
+      {era:"古代", topic:"文化", text:"奈良時代の仏教文化の特徴と、その政治への影響について論じなさい。"}
+    ];
+
+    // ランダム文字数
+    function getRandomLength(){
+      const lengths = [100,200,400,600];
+      return lengths[Math.floor(Math.random()*lengths.length)];
+    }
+
+    // 問題生成
+    function generateQuestion(){
+      const era = document.getElementById('era').value;
+      const topic = document.getElementById('topic').value;
+      let length = document.getElementById('length').value;
+
+      if(length === "ランダム"){ length = getRandomLength(); }
+
+      const filtered = questions.filter(q=>q.era===era && q.topic===topic);
+      let q;
+      if(filtered.length>0){
+        q = filtered[Math.floor(Math.random()*filtered.length)];
+      } else {
+        q = {text: `${era}の${topic}に関する論述問題を作成しなさい。`};
+      }
+
+      document.getElementById('question').innerText = 
+        `【${length}字】\n${q.text}`;
+    }
+
+    // 模試用セット作成（5問）
+    function generateSet(){
+      let output = "模試用セット（各問題に解答字数を指定）\n\n";
+      for(let i=1;i<=5;i++){
+        const era = ["古代","中世","近世","近代","現代"][Math.floor(Math.random()*5)];
+        const topic = ["政治","経済","社会","文化","外交"][Math.floor(Math.random()*5)];
+        const length = getRandomLength();
+        const filtered = questions.filter(q=>q.era===era && q.topic===topic);
+        let q;
+        if(filtered.length>0){
+          q = filtered[Math.floor(Math.random()*filtered.length)];
+        } else {
+          q = {text: `${era}の${topic}に関する論述問題を作成しなさい。`};
+        }
+        output += `${i}. 【${length}字】 ${q.text}\n\n`;
+      }
+      document.getElementById('question').innerText = output;
+    }
+
+    // PDF出力
+    async function downloadPDF(){
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const text = document.getElementById('question').innerText;
+      doc.text(text, 10, 10);
+      doc.save("論述問題.pdf");
+    }
+
+    // CSV出力
+    function downloadCSV(){
+      const text = document.getElementById('question').innerText.replace(/\n/g,",");
+      const blob = new Blob([text], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "questions.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // 外部問題バンク読み込み（JSON or CSV）
+    function loadQuestions(event){
+      const file = event.target.files[0];
+      const reader = new FileReader();
+      reader.onload = function(e){
+        let content = e.target.result;
+        if(file.name.endsWith(".json")){
+          const newQs = JSON.parse(content);
+          questions = questions.concat(newQs);
+          alert("JSON問題バンクを読み込みました！");
+        } else if(file.name.endsWith(".csv")){
+          const lines = content.split("\n");
+          lines.forEach(line=>{
+            const [era,topic,text] = line.split(",");
+            if(era && topic && text){
+              questions.push({era, topic, text});
+            }
+          });
+          alert("CSV問題バンクを読み込みました！");
+        }
+      };
+      reader.readAsText(file,"UTF-8");
+    }
+  </script>
+</body>
+</html>
